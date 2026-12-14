@@ -14,6 +14,7 @@ struct WillysWidgets: WidgetBundle {
         QuiEstOuWidget()
         CetteSemaineWidget()
         BoniWidget()
+        AujourdhuiWidget()
     }
 }
 
@@ -83,7 +84,7 @@ struct Fournisseur: TimelineProvider {
         }
 
         // Qui est où ce week-end : Fréjus si un événement Fréjus couvre samedi avec un membre du foyer,
-        // sinon Luxembourg pour Ambre et Robin, Belgique pour les autres (réglable plus tard).
+        // sinon Luxembourg pour Ambre, Belgique pour les autres (réglable plus tard).
         let samedi = Jour.chaine(Calendar.current.nextDate(after: .now.addingTimeInterval(-86400),
                                                             matching: DateComponents(weekday: 7), matchingPolicy: .nextTime) ?? .now)
         i.foyers = Famille.foyers.map { f in
@@ -277,5 +278,106 @@ struct BoniWidget: Widget {
         .configurationDisplayName("Le boni du foyer")
         .description("Ce que le foyer a gagné ce trimestre, et la progression vers l'objectif.")
         .supportedFamilies([.accessoryCircular, .accessoryRectangular])
+    }
+}
+
+// MARK: - 6. Aujourd'hui : la date, l'agenda du jour, la météo et le marché du jour
+
+struct EntreeAujourdhui: TimelineEntry {
+    let date: Date
+    var evenements: [EvenementW] = []
+    var meteo: JourMeteo?
+    var marche: MarcheHebdo?
+
+    static let exemple = EntreeAujourdhui(date: .now,
+        evenements: [EvenementW(debut: Jour.aujourdhui, titre: "Coiffeur 9 h", type: "ensemble", personnes: ["loulou"]),
+                     EvenementW(debut: Jour.aujourdhui, titre: "Amalia chez nous", type: "garde", personnes: ["amalia"])],
+        meteo: JourMeteo(date: Jour.aujourdhui, tmin: 1, tmax: 7, code: 3, pluieProba: 60, pluieMm: 3, vent: 20),
+        marche: MarcheHebdo(commune: "Wavre", jours: [3], jour: "mercredi", heure: "8 h – 13 h", lieu: "Place Cardinal Mercier"))
+}
+
+struct FournisseurAujourdhui: TimelineProvider {
+    func placeholder(in context: Context) -> EntreeAujourdhui { .exemple }
+    func getSnapshot(in context: Context, completion: @escaping (EntreeAujourdhui) -> Void) {
+        if context.isPreview { completion(.exemple); return }
+        Task { @MainActor in completion(lire()) }
+    }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<EntreeAujourdhui>) -> Void) {
+        // Toutes les 30 minutes : un marché fini disparaît, et à minuit le jour change.
+        let prochaine = min(Date.now.addingTimeInterval(1800), Calendar.current.startOfDay(for: .now.addingTimeInterval(86400)))
+        Task { @MainActor in completion(Timeline(entries: [lire()], policy: .after(prochaine))) }
+    }
+    @MainActor private func lire() -> EntreeAujourdhui {
+        let ctx = ModelContext(Base.conteneur())
+        let t = Jour.aujourdhui
+        let evs = (try? ctx.fetch(FetchDescriptor<Evenement>(sortBy: [SortDescriptor(\.debut)]))) ?? []
+        return EntreeAujourdhui(date: .now,
+            evenements: evs.filter { $0.debut <= t && $0.fin >= t && $0.type != "frejus" }.map { EvenementW(debut: $0.debut, titre: $0.titre, type: $0.type, personnes: $0.personnes) },
+            meteo: JourMeteo.aujourdhuiEnCache,
+            marche: DonneesCoin.enCache?.marchesDuJour.first)
+    }
+}
+
+struct VueAujourdhui: View {
+    @Environment(\.widgetFamily) private var famille
+    let e: EntreeAujourdhui
+
+    var body: some View {
+        switch famille {
+        case .accessoryRectangular:
+            VStack(alignment: .leading, spacing: 1) {
+                Text(e.date.formatted(.dateTime.weekday(.wide).day().month(.wide).locale(Locale(identifier: "fr_BE")))).font(.headline).widgetAccentable()
+                Text(e.evenements.first?.titre ?? e.marche.map { "Marché à \($0.commune)" } ?? "Rien à l'agenda").lineLimit(1)
+                if let m = e.meteo { Text("\(m.icone) \(Int(m.tmin.rounded()))° → \(Int(m.tmax.rounded()))°") }
+            }
+        default:
+            VStack(alignment: .leading, spacing: 6) {
+                HStack(alignment: .firstTextBaseline) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(e.date.formatted(.dateTime.weekday(.wide).locale(Locale(identifier: "fr_BE"))).capitalized).font(.willys(.caption, poids: .bold)).foregroundStyle(.secondary)
+                        Text(e.date.formatted(.dateTime.day().month(.wide).locale(Locale(identifier: "fr_BE")))).font(Theme.titre(famille == .systemSmall ? 18 : 22)).lineLimit(1).minimumScaleFactor(0.7)
+                    }
+                    Spacer(minLength: 4)
+                    if let m = e.meteo {
+                        VStack(alignment: .trailing, spacing: 0) {
+                            Text(m.icone).font(.title3)
+                            Text("\(Int(m.tmin.rounded()))°/\(Int(m.tmax.rounded()))°").font(.willys(.caption, poids: .bold))
+                        }
+                    }
+                }
+                if e.evenements.isEmpty {
+                    Text("Rien à l'agenda aujourd'hui.").font(.willys(.subheadline)).foregroundStyle(.secondary)
+                }
+                ForEach(Array(e.evenements.prefix(famille == .systemSmall ? 2 : 3).enumerated()), id: \.offset) { _, ev in
+                    HStack(spacing: 6) {
+                        RoundedRectangle(cornerRadius: 2).fill(TypeEvenement(rawValue: ev.type)?.couleur ?? .gray).frame(width: 4, height: 16)
+                        Text(ev.titre).font(.willys(.subheadline, poids: .semibold)).lineLimit(1)
+                        if famille != .systemSmall { Spacer(minLength: 2); PileAimants(membres: ev.personnes, taille: 16) }
+                    }
+                }
+                Spacer(minLength: 0)
+                if let m = e.marche {
+                    HStack(spacing: 6) {
+                        Image(systemName: "basket.fill").foregroundStyle(Color(hex: 0x2C9A8A))
+                        Text("Marché à \(m.commune) · \(m.horaireDuJour)").font(.willys(.caption, poids: .bold)).lineLimit(1).minimumScaleFactor(0.8)
+                    }
+                } else if let m = e.meteo, famille != .systemSmall {
+                    Text("👧 \(m.tenue.petites)").font(.willys(.caption)).foregroundStyle(.secondary).lineLimit(1)
+                }
+            }
+        }
+    }
+}
+
+struct AujourdhuiWidget: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "aujourdhui", provider: FournisseurAujourdhui()) { e in
+            VueAujourdhui(e: e)
+                .containerBackground(for: .widget) { FondFrigo() }
+                .widgetURL(URL(string: "willys://accueil"))
+        }
+        .configurationDisplayName("Aujourd'hui")
+        .description("La date, l'agenda du jour, la météo et le marché du jour, sans ouvrir l'app.")
+        .supportedFamilies([.systemSmall, .systemMedium, .accessoryRectangular])
     }
 }
