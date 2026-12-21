@@ -938,6 +938,10 @@ nav.tabs a[aria-current="page"]{color:var(--ink);background:var(--soft)}
 .day.today{border:2px solid var(--accent)}
 .day.main{background:#ffd3e4;border-color:#ee9cbd}
 .day.main2{background:repeating-linear-gradient(135deg,#ffd3e4 0 6px,#f3a5c4 6px 10px);border-color:#e0789f}
+/* Cerclé de rouge : les jours trempés (✋✋), seulement quand « Notre coin » est ouvert (semaine, mois, année) */
+.day.j-trempe,.wk-day.j-trempe{outline:4px solid #e0142b;outline-offset:0;z-index:1}
+.day.j-trempe{position:relative}
+.an-j.j-trempe{outline:3.5px solid #e0142b;outline-offset:1px;font-weight:900;z-index:1;opacity:1!important}
 :root[data-theme="dark"] .day.main2{background:repeating-linear-gradient(135deg,#5a2a3e 0 6px,#7d3a57 6px 10px)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .day.main2{background:repeating-linear-gradient(135deg,#5a2a3e 0 6px,#7d3a57 6px 10px)}}
 :root[data-theme="dark"] .day.main{background:#5a2a3e;border-color:#a8577a}
@@ -5081,7 +5085,7 @@ function renderCal(){
       const sc=schoolOn(di), scl=[sc.be?"congés scolaires en Belgique":"",sc.lu?"congés scolaires au Luxembourg":""].filter(Boolean).join(", ");
       /* La main ✋ dans un titre colore la journée en rose : c'est un repère personnel de Chouchou, réservé à lui.
          Ne jamais ajouter ✋ (ni 🤚, 🖐) à un titre, ni l'utiliser pour marquer quoi que ce soit, sans son accord explicite. */
-      cells+=`<button class="day ${d.getMonth()!==mo?"out":""} ${di===t?"today":""} ${evs.some(e=>/[\u270B\u{1F91A}\u{1F590}]/u.test(e.title||""))?"main":""} ${evs.some(e=>((e.title||"").match(/[\u270B\u{1F91A}\u{1F590}]/gu)||[]).length>=2)?"main2":""}" data-day="${di}" aria-label="${esc(fmtD(di,{weekday:"long",day:"numeric",month:"long"})+(scl?" — "+scl:""))}"><span class="n">${d.getDate()}</span>${PLUS(PASTILLES_PLUS,di).join("")}${calPuces(evs)}</button>`;
+      cells+=`<button class="day ${d.getMonth()!==mo?"out":""} ${di===t?"today":""} ${evs.some(e=>/[\u270B\u{1F91A}\u{1F590}]/u.test(e.title||""))?"main":""} ${evs.some(e=>((e.title||"").match(/[\u270B\u{1F91A}\u{1F590}]/gu)||[]).length>=2)?"main2":""}${jTrempe(di)?" j-trempe":""}" data-day="${di}" aria-label="${esc(fmtD(di,{weekday:"long",day:"numeric",month:"long"})+(scl?" — "+scl:""))}"><span class="n">${d.getDate()}</span>${PLUS(PASTILLES_PLUS,di).join("")}${calPuces(evs)}</button>`;
     });
   }
   const monthEv = S.events.filter(e=>(e.end||e.start)>=iso(first) && e.start<=iso(new Date(y,mo+1,0)));
@@ -5092,7 +5096,7 @@ function renderCal(){
     <div class="cal-head"><button class="btn ghost" data-mo="-1" aria-label="Mois précédent">‹</button><h2>${first.toLocaleDateString("fr-BE",{month:"long",year:"numeric"})}</h2><button class="btn ghost" data-mo="1" aria-label="Mois suivant">›</button></div>
     <div class="cal">${["lun","mar","mer","jeu","ven","sam","dim"].map(d=>`<div class="dow">${d}</div>`).join("")}${cells}</div>
     <div class="row" style="font-size:13px">${MEMBERS.map(m=>`<span style="display:inline-flex;gap:6px;align-items:center;flex:none;min-width:0">${mag(m.k,"sm")}${esc(m.n)}</span>`).join("")}</div>
-    <div class="legend-sc"><span class="cfa-k"><i style="background:#d6336c"></i>${esc(cfaNom("loulou"))} en congé</span><span class="cfa-k"><i style="background:#1c64c8"></i>${esc(cfaNom("chouchou",true))} en congé</span><span><i class="seg-fj"></i>Maison de Fréjus</span>${S.calBandes?`<span><i class="seg-be"></i>Congés scolaires en Belgique</span><span><i class="seg-lu"></i>au Luxembourg</span>${PLUS(LEGENDE_PLUS).join("")}`:""}<button type="button" class="lv-lien" data-calbandes="1">${S.calBandes?"Masquer":"Afficher"} les vacances scolaires et la crèche</button></div>
+    <div class="legend-sc"><span class="cfa-k"><i style="background:#d6336c"></i>${esc(cfaNom("loulou"))} en congé</span><span class="cfa-k"><i style="background:#1c64c8"></i>${esc(cfaNom("chouchou",true))} en congé</span><span><i class="seg-fj"></i>Maison de Fréjus</span>${wkIntime()?`<span><i style="background:transparent;outline:3px solid #e0142b;outline-offset:-1px"></i>cerclé de rouge : trempé</span>`:""}${S.calBandes?`<span><i class="seg-be"></i>Congés scolaires en Belgique</span><span><i class="seg-lu"></i>au Luxembourg</span>${PLUS(LEGENDE_PLUS).join("")}`:""}<button type="button" class="lv-lien" data-calbandes="1">${S.calBandes?"Masquer":"Afficher"} les vacances scolaires et la crèche</button></div>
   </div>
   ${schoolBlock(iso(first),iso(new Date(y,mo+1,0)))}
   <div class="door section"><h3>Ce mois-ci</h3><div>${monthEv.length?monthEv.map(evRow).join(""):`<div class="empty">Aucune date ce mois-ci. Touche un jour du calendrier pour en ajouter une.</div>`}</div></div>
@@ -5123,14 +5127,14 @@ function renderAnnee(){
       const fond=qui.length===1?`background:${AN_COUL[qui[0]]}d0;color:#fff`:qui.length>1?`background:linear-gradient(135deg,${qui.map((k,i)=>`${AN_COUL[k]}d0 ${i*100/qui.length}% ${(i+1)*100/qui.length}%`).join(",")});color:#fff`:"";
       const fondM=mq.length?`background:repeating-linear-gradient(135deg,${mq.map((k,i)=>`${AN_COUL[k]}e6 ${i*6}px ${i*6+4}px`).join(",")},#fff0 ${mq.length*6-2}px ${mq.length*6+3}px);color:#1d2734;font-weight:800`:"";
       const tit=fmtD(d,{weekday:"long",day:"numeric",month:"long"})+(qui.length?" — congé : "+qui.map(k=>M[k].n).join(", "):"")+(mq.length?" — malade : "+mq.map(k=>M[k].n).join(", "):"")+(fer[d]?" — "+fer[d]:"")+(sc?" — congés scolaires":"")+(fj(d)?" — Fréjus":"")+(cal.has(d)?" — ✋✋ câlin":"");
-      c+=`<button type="button" class="an-j${w===0||w===6?" an-we":""}${d===t?" an-auj":""}${sc?" an-sc":""}${fj(d)?" an-fj":""}" data-yday="${d}" style="${((fondM||fond)?(fondM||fond)+(cal.has(d)?";box-shadow:inset 0 0 0 100px rgba(40,0,20,.5);color:#fff":""):(cal.has(d)?"background:#6d1b3f;color:#fff":""))+(cal.has(d)?";outline:3.5px solid #1e6fe0;outline-offset:1px;font-weight:900;z-index:1":"")}" title="${esc(tit)}" aria-label="${esc(tit)}">${j}${fer[d]?`<b class="an-fer"></b>`:""}</button>`; }
+      c+=`<button type="button" class="an-j${w===0||w===6?" an-we":""}${d===t?" an-auj":""}${sc?" an-sc":""}${fj(d)?" an-fj":""}${cal.has(d)?" j-trempe":""}" data-yday="${d}" style="${((fondM||fond)?(fondM||fond)+(cal.has(d)?";box-shadow:inset 0 0 0 100px rgba(40,0,20,.5);color:#fff":""):(cal.has(d)?"background:#6d1b3f;color:#fff":""))}" title="${esc(tit)}" aria-label="${esc(tit)}">${j}${fer[d]?`<b class="an-fer"></b>`:""}</button>`; }
     return `<div class="an-m"><h4>${esc(p.toLocaleDateString("fr-BE",{month:"long"}))}</h4><div class="an-g">${["l","m","m","j","v","s","d"].map(x=>`<span>${x}</span>`).join("")}${c}</div></div>`; }).join("");
   const qui=Object.keys(AN_COUL).filter(k=>M[k]&&(compte[k]||cMal[k]||k==="chouchou"||k==="loulou"));
   return `
   <div class="section-head"><div><div class="eyebrow">Les congés de chacun, d'un coup d'œil</div><h2 style="font-size:30px">L'année en un regard</h2></div><div class="wk-acts">${wkTog("annee")}${wkLock()}<button class="btn accent" data-add="event">Ajouter une date</button><button class="btn wk-send" data-wkshare="1">📤 Envoyer l'année</button>${wkIntime()?`<button class="btn wk-envie" data-wkenvie="1">💋 Envie d'un câlin</button><button class="btn cd-btn" data-cddemande="1">💌 Demander un câlin</button>`:""}</div></div>
   <div class="door section" style="margin-top:16px">
     <div class="cal-head"><button class="btn ghost" data-an="-1" aria-label="Année précédente">‹</button><h2>${y}</h2><button class="btn ghost" data-an="1" aria-label="Année suivante">›</button></div>
-    <div class="an-leg">${qui.map(k=>`<span><i style="background:${AN_COUL[k]}"></i>${esc(M[k].n)} <b>${compte[k]||0} j</b>${cMal[k]?` · 🤒 ${cMal[k]} j`:""}</span>`).join("")}<span><i class="an-l-mal"></i>hachuré : malade</span>${voitCal?`<span><i style="background:#6d1b3f;outline:3px solid #1e6fe0;outline-offset:1px"></i>cerclé de bleu : câlin <b>${cal.size} j</b></span>`:""}<span><i class="an-l-fj"></i>Fréjus</span><span><i class="an-l-fer"></i>férié</span><span><i class="an-l-sc"></i>congés scolaires</span></div>
+    <div class="an-leg">${qui.map(k=>`<span><i style="background:${AN_COUL[k]}"></i>${esc(M[k].n)} <b>${compte[k]||0} j</b>${cMal[k]?` · 🤒 ${cMal[k]} j`:""}</span>`).join("")}<span><i class="an-l-mal"></i>hachuré : malade</span>${voitCal?`<span><i style="background:#6d1b3f;outline:3px solid #e0142b;outline-offset:1px"></i>cerclé de rouge : trempé <b>${cal.size} j</b></span>`:""}<span><i class="an-l-fj"></i>Fréjus</span><span><i class="an-l-fer"></i>férié</span><span><i class="an-l-sc"></i>congés scolaires</span></div>
     <div class="an-grille">${mois}</div>
     <p class="muted" style="font-size:13px;margin:10px 0 0">Le nombre de jours compte les jours ouvrables de congé (sans week-ends ni fériés). Un congé est une date dont le titre contient « congé » ; une maladie, « malade », « maladie » ou « certificat médical » (avec la personne cochée). Touche un jour pour l'ouvrir.</p>
   </div>`; }
@@ -5609,6 +5613,7 @@ function renderDay(){
   </div>`; }
 /* Semaine de feu : au moins deux câlins faits (✋✋ caresse) du lundi au dimanche. Toute la semaine s'anime. */
 const wkCalinFait=e=>!!e&&!!e.start&&!wkSos(e.title)&&/tremp|caress|c[âa]lin/i.test(e.title||"")&&wkMains(e.title)>=2;
+const jTrempe=di=>wkIntime()&&S.events.some(e=>wkCalinFait(e)&&e.start===di);
 const wkLundiDe=di=>{ const z=new Date(di+"T12:00:00"); z.setDate(z.getDate()-((z.getDay()+6)%7)); return iso(z); };
 const wkCalinsDe=lundi=>{ const s=new Set(); S.events.forEach(e=>{ if(wkCalinFait(e)&&wkLundiDe(e.start)===lundi) s.add(e.start); }); return s.size; };
 const wkFeuAn=an=>{ const n={}; S.events.forEach(e=>{ if(wkCalinFait(e)&&e.start.startsWith(an)){ const l=wkLundiDe(e.start); (n[l]=n[l]||new Set()).add(e.start); } }); return Object.values(n).filter(s=>s.size>=2).length; };
@@ -5617,14 +5622,14 @@ const wkFeuBanniere=n=>`<div class="wk-feu-b"><span class="wk-feu-i">🏆</span>
 function renderWeek(){
   const d=wkData(), t=todayIso();
   const jour=(di,i)=>{ const evs=d.jours[di], m=wkHach(evs), sos=evs.some(e=>wkSos(e.title)), love=wkIntime()&&evs.some(wkCalin), noir=wkIntime()&&wkNoir(di);
-    return `<section class="wk-day${di===t?" wk-auj":""}${m>=2?" main2":m?" main":""}${love?" wk-love":""}${noir?" wk-noir":""}" style="--i:${i}">${love?wkDeco(di):""}${noir?WK_NOIR:""}
+    return `<section class="wk-day${di===t?" wk-auj":""}${m>=2?" main2":m?" main":""}${love?" wk-love":""}${noir?" wk-noir":""}${jTrempe(di)?" j-trempe":""}" style="--i:${i}">${love?wkDeco(di):""}${noir?WK_NOIR:""}
       <button type="button" class="wk-dh" data-day="${di}" aria-label="Ajouter une date le ${esc(fmtD(di,{weekday:"long",day:"numeric",month:"long"}))}">
         <span class="wk-dn">${esc(fmtD(di,{weekday:"long"}))}</span><span class="wk-dd">${+di.slice(8)}</span><span class="wk-dm">${esc(fmtD(di,{month:"short"}))}</span>
         <span class="wk-tags">${di===t?`<span class="wk-pill">Aujourd'hui</span>`:""}${wkFetePill(di)}${sos?`<span class="sos-p">${love?"🆘 SOS 💋":"🆘 SOS"}</span>`:""}</span></button>
       <div class="wk-list">${noir?wkNoirBanner(di):""}${love?wkFlirt(di,evs):""}${evs.length?evs.map(e=>wkEvHtml(e,wkPlus(e,di),wkSos(e.title)&&e.start<di,di)).join(""):`<p class="wk-vide">Rien de prévu</p>`}<button type="button" class="wk-plus" data-dayadd="${di}">＋ Ajouter</button></div></section>`; };
   const coHtml=e=>{ const ok=wkPeut(e), tg=ok?"button":"div"; return `<${tg} ${ok?`type="button" data-evedit="${esc(e.id)}"`:""} class="wk-co" style="--c:${evColor(e)}"><i></i><span>${esc(e.title)}</span></${tg}>`; };
   const weJour=di=>{ const evs=d.jours[di], aut=evs.filter(e=>!wkCourse(e)), co=evs.filter(wkCourse), m=wkHach(evs), sos=evs.some(e=>wkSos(e.title)), sam=di===d.we[0], love=wkIntime()&&evs.some(wkCalin), noir=wkIntime()&&wkNoir(di);
-    return `<section class="wk-day wk-wed${di===t?" wk-auj":""}${m>=2?" main2":m?" main":""}${love?" wk-love":""}${noir?" wk-noir":""}">${love?wkDeco(di):""}${noir?WK_NOIR:""}
+    return `<section class="wk-day wk-wed${di===t?" wk-auj":""}${m>=2?" main2":m?" main":""}${love?" wk-love":""}${noir?" wk-noir":""}${jTrempe(di)?" j-trempe":""}">${love?wkDeco(di):""}${noir?WK_NOIR:""}
       <button type="button" class="wk-dh" data-day="${di}" aria-label="Ajouter une date le ${esc(fmtD(di,{weekday:"long",day:"numeric",month:"long"}))}">
         <span class="wk-dn">${esc(fmtD(di,{weekday:"long"}))}</span><span class="wk-dd">${+di.slice(8)}</span><span class="wk-dm">${esc(fmtD(di,{month:"short"}))}</span>
         <span class="wk-tags">${di===t?`<span class="wk-pill">Aujourd'hui</span>`:""}${wkFetePill(di)}${sos?`<span class="sos-p">${love?"🆘 SOS 💋":"🆘 SOS"}</span>`:""}</span></button>
@@ -6746,8 +6751,8 @@ const catsFor = place => place==="surgelateur" ? CATS.map(c=>[c.k,c.n])
   : [["conserve","Conserve ou bocal"],["epices","Épice"]];
 
 /* --- Code du foyer --- */
-function renderLock(){
-  const h=myHome(), d=homeDoc(h), hm=HM[h], others=[...HOMES,HM.frejus].filter(x=>x.k!==h);
+function renderLock(seul){ /* seul : le clavier sans les boutons des autres foyers (page Budget) */
+  const h=myHome(), d=homeDoc(h), hm=HM[h], others=seul===true?[]:[...HOMES,HM.frejus].filter(x=>x.k!==h);
   return `<div class="section"><div class="door lock" style="padding:28px 20px">
     <div class="eyebrow">Espace privé</div><h2>${esc(hm.n)}</h2>
     <p class="muted" style="margin:0;max-width:34ch">${d?"Entrez votre code pour ouvrir le frigo, les armoires, le budget et le carnet du foyer."
@@ -14799,7 +14804,7 @@ function bdMoisDonnees(ym){ const d=bdDoc(), tout=bdLignes(), L=tout.filter(x=>x
 function renderBudgetMois(){
   const h=myHome();
   if(h==="frejus"||!HM[h]) return `${pageTete("Budget","Budget du mois","")}<div class="empty" style="margin-top:12px">Le budget se tient par foyer : choisis ton prénom dans un foyer.</div>`;
-  if(!isUnlocked(h)) return `${pageTete("Espace privé · "+esc(HM[h].n),"Budget du mois","")}<div class="door lock" style="margin-top:12px;padding:24px"><div style="font-size:40px">🔒</div><p class="muted" style="margin:0;max-width:36ch">Le budget n'est visible que par votre foyer. Ouvre d'abord votre espace avec le code, puis reviens ici.</p><a class="btn accent" href="#chez-nous" style="text-decoration:none">Ouvrir l'espace du foyer</a></div>`;
+  if(!isUnlocked(h)) return `${pageTete("Espace privé · "+esc(HM[h].n),"Budget du mois","")}${renderLock(true)}`; /* 16/12/2026 : le code se tape ici et ouvre le budget, sans passer par Chez nous (qui s'ouvrait sur le surgélateur) */
   const ym=S.bdYm||bdMois(), {d,tout,L,parCat,cat,dep,rev,revL,revReel,bud}=bdMoisDonnees(ym), cats=d.categories, ep=rev-dep;
   const horsCat=bdSomme(L.filter(x=>!cat.has(x.cat)));
   const enCours=ym===bdMois(), jour=+todayIso().slice(8), nbJ=new Date(+ym.slice(0,4),+ym.slice(5,7),0).getDate(), rythme=enCours?jour/nbJ:1;
@@ -15334,6 +15339,152 @@ BIND_PLUS.push(root=>{
     const non=e.cherche&&e.cherche.par; if(await trMaj(e.id,{cherche:non?null:{par:S.me,at:Date.now()}})) toast(non?"C'est noté":"Chouchou verra que tu viens le chercher 🚗"); });
 });
 
+/* ---------- Les fêtes : qui est où, qui dort où (préfixe qo) ---------- */ /* Collection quiou :
+   personne-<membre> {genre:"personne", membre, jours:{<date>:{ou, dort}}, by, at}
+   jour-<date> {genre:"jour", date, note, by, at}  (les trajets, qui garde les petites…)
+   Sans rien de noté, chacun est chez lui ; « dort » ne sert que pour qui dort à la maison sans y habiter. */
+plusColl("quiou");
+const QO_DEB="2026-12-24", QO_FIN="2027-01-02";
+const QO_JOURS=(()=>{ const L=[]; for(let d=QO_DEB; d<=QO_FIN; d=fjAdd(d,1)) L.push(d); return L; })();
+const QO_LIEUX=[["luc","🏡","À la maison","chez Luc et Loulou"],["mj","🏠","Chez Manhattan et Julien",""],["ambre","🏠","Chez Ambre",""],
+  ["lux","🇱🇺","Luxembourg",""],["frejus","🌴","Fréjus",""],["ailleurs","🧳","Ailleurs",""]];
+const QO_L=Object.fromEntries(QO_LIEUX.map(l=>[l[0],l]));
+const QO_LITS=["Chambre d'amis","Canapé","Matelas","Lit parapluie","Avec les parents"];
+const qoDoc=k=>(S.quiou||[]).find(x=>x.id==="personne-"+k);
+const qoJour=d=>(S.quiou||[]).find(x=>x.id==="jour-"+d);
+const qoChezSoi=k=>HOME_OF[k]||(M[k]&&M[k].kid?"mj":"luc");
+/* Où est quelqu'un tel jour : ce qui est noté, sinon chez lui (noté = false). */
+function qoOu(k,d){ const x=qoDoc(k), j=x&&x.jours&&x.jours[d]; return j&&j.ou?{ou:j.ou,dort:j.dort||"",note:true}:{ou:qoChezSoi(k),dort:"",note:false}; }
+const qoEnCours=t=>t>=fjAdd(QO_DEB,-10)&&t<=QO_FIN;
+const qoJM=d=>fmtD(d,{weekday:"short",day:"numeric",month:"short"}).replace(/\./g,"");
+function qoParLieu(d){ const g={}; MEMBERS.forEach(m=>{ const o=qoOu(m.k,d); (g[o.ou]=g[o.ou]||[]).push({k:m.k,...o}); }); return g; }
+function qoLigneLieu(lk,L){ const l=QO_L[lk]||["",'📍',lk,""];
+  return `<div class="qo-l"><span class="qo-li">${l[1]}</span><div style="min-width:0"><b>${esc(l[2])}</b><div class="qo-p">${L.map(p=>`<span class="qo-pp${p.note?"":" qo-def"}" title="${p.note?"":"pas encore dit"}">${mag(p.k,"sm")}${esc(M[p.k].n)}${p.dort&&lk==="luc"&&HOME_OF[p.k]!=="luc"?` <em>· ${esc(p.dort)}</em>`:""}</span>`).join("")}</div></div></div>`; }
+function qoCarteJour(d){ const g=qoParLieu(d), j=qoJour(d), t=todayIso(), ordre=QO_LIEUX.map(l=>l[0]).filter(k=>g[k]);
+  const invites=(g.luc||[]).filter(p=>HOME_OF[p.k]!=="luc");
+  return `<div class="qo-j${d===t?" qo-auj":""}" data-qojour="${d}"><div class="qo-jt"><b>${esc(qoJM(d))}</b>${d==="2026-12-24"?" · 🎄 réveillon":d==="2026-12-25"?" · Noël":d==="2026-12-31"?" · 🥂 réveillon":d==="2027-01-01"?" · Nouvel An":""}${invites.length?`<span class="qo-n">🛏️ ${invites.length} invité${invites.length>1?"s":""} à la maison</span>`:""}</div>
+    ${ordre.map(k=>qoLigneLieu(k,g[k])).join("")}
+    <div class="qo-note">${j&&j.note?`🚗 ${esc(j.note)}`:`<span class="hint">Trajets, qui garde les petites… touche pour noter</span>`}</div></div>`; }
+function qoForm(k,d){ const o=qoOu(k,d), nom=(M[k]||{}).n||k;
+  const bg=sheet(`<h2>${esc(nom)} · ${esc(qoJM(d))}</h2>
+    <div class="qo-choix">${QO_LIEUX.map(l=>`<button type="button" class="qo-c${o.ou===l[0]?" on":""}" data-qoou="${l[0]}"><span>${l[1]}</span>${esc(l[2])}</button>`).join("")}</div>
+    <div id="qo-lit" ${o.ou==="luc"&&HOME_OF[k]!=="luc"?"":"hidden"}><b style="font-size:14px">Où dort-${M[k]&&M[k].kid?"elle":"il ou elle"} ?</b><div class="qo-choix" style="margin-top:6px">${QO_LITS.map(x=>`<button type="button" class="qo-c${o.dort===x?" on":""}" data-qolit="${esc(x)}">${esc(x)}</button>`).join("")}</div></div>
+    <label style="display:flex;gap:8px;align-items:center;font-weight:500"><input type="checkbox" id="qo-suite"> Pareil les jours suivants, jusqu'au <select id="qo-jusq" style="width:auto">${QO_JOURS.filter(x=>x>d).map(x=>`<option value="${x}">${esc(qoJM(x))}</option>`).join("")}</select></label>
+    <div class="row"><button class="btn ghost" data-close>Annuler</button><button class="btn accent" id="qo-ok">Enregistrer</button></div>`);
+  let ou=o.ou, dort=o.dort; const q=s=>bg.querySelector(s);
+  if(d>=QO_FIN) q("#qo-suite").closest("label").hidden=true;
+  bg.querySelectorAll("[data-qoou]").forEach(b=>b.onclick=()=>{ ou=b.dataset.qoou; bg.querySelectorAll("[data-qoou]").forEach(x=>x.classList.toggle("on",x===b)); q("#qo-lit").hidden=!(ou==="luc"&&HOME_OF[k]!=="luc"); });
+  bg.querySelectorAll("[data-qolit]").forEach(b=>b.onclick=()=>{ dort=dort===b.dataset.qolit?"":b.dataset.qolit; bg.querySelectorAll("[data-qolit]").forEach(x=>x.classList.toggle("on",x.dataset.qolit===dort)); });
+  q("#qo-ok").onclick=async()=>{ const x=qoDoc(k), jours={...((x&&x.jours)||{})}, fin=q("#qo-suite").checked?q("#qo-jusq").value:d;
+    QO_JOURS.filter(j=>j>=d&&j<=fin).forEach(j=>jours[j]={ou,dort:ou==="luc"&&HOME_OF[k]!=="luc"?dort:""});
+    if(await save("quiou",{genre:"personne",membre:k,jours,by:S.me,at:Date.now()},"personne-"+k)){ closeSheet(); toast("C'est noté pour "+nom); } }; }
+function qoNoteForm(d){ const j=qoJour(d);
+  const bg=sheet(`<h2>${esc(qoJM(d))} · les trajets</h2><p class="muted" style="margin:0">Qui conduit qui, qui garde Léonor et Amalia, à quelle heure on part…</p>
+    <textarea id="qo-t" rows="4" placeholder="ex. Julien passe prendre Ambre à 17 h ; les petites dorment chez nous">${esc((j&&j.note)||"")}</textarea>
+    <div class="row"><button class="btn ghost" data-close>Annuler</button><button class="btn accent" id="qo-ok">Enregistrer</button></div>`);
+  bg.querySelector("#qo-ok").onclick=async()=>{ if(await save("quiou",{genre:"jour",date:d,note:bg.querySelector("#qo-t").value.trim(),by:S.me,at:Date.now()},"jour-"+d)){ closeSheet(); toast("Noté"); } }; }
+function renderQuiOu(){ const k=S.qoK&&M[S.qoK]?S.qoK:S.me, t=todayIso(), x=qoDoc(k);
+  const faits=MEMBERS.filter(m=>{ const d=qoDoc(m.k); return d&&d.jours&&Object.keys(d.jours).length; }).length;
+  return `${pageTete("Du 24 décembre au 2 janvier","Qui est où, qui dort où","")}
+  <div class="door" data-rp="fixe" style="margin-top:12px">
+    <p class="muted" style="margin:0">Chacun touche ses jours : où il est, et où il dort s'il vient à la maison. Sans rien de noté, on est chez soi (en gris).</p>
+    <div class="qo-qui">${MEMBERS.map(m=>`<button type="button" class="qo-q${m.k===k?" on":""}" data-qok="${m.k}">${mag(m.k,"sm")}${esc(m.n)}</button>`).join("")}</div>
+    <div class="qo-cal">${QO_JOURS.map(d=>{ const o=qoOu(k,d), l=QO_L[o.ou]||["","📍",o.ou];
+      return `<button type="button" class="qo-d${o.note?"":" qo-def"}${d===t?" qo-auj":""}" data-qoset="${k}|${d}"><small>${esc(qoJM(d))}</small><span>${l[1]}</span><b>${esc(l[2].replace(/^Chez /,""))}</b>${o.dort?`<em>${esc(o.dort)}</em>`:""}</button>`; }).join("")}</div>
+    <p class="hint" style="margin:8px 0 0">${faits} sur ${MEMBERS.length} ont déjà rempli leurs jours.</p></div>
+  <div class="door" data-rp="fixe" style="margin-top:12px"><h3>Jour par jour</h3><div class="qo-js">${QO_JOURS.filter(d=>d>=t||t>QO_FIN).map(qoCarteJour).join("")}</div></div>`; }
+plusRoute("qui-dort-ou",renderQuiOu,"Qui dort où","regarde qui dort où pour les fêtes");
+TUILES_PLUS.push(()=>{ const t=todayIso(); if(!qoEnCours(t)) return null; const d=t<QO_DEB?QO_DEB:t, inv=(qoParLieu(d).luc||[]).filter(p=>HOME_OF[p.k]!=="luc").length;
+  const moi=qoDoc(S.me); return {r:"qui-dort-ou",t:"Qui dort où",c:"#7a4bd1",ico:"🛏️",b:moi?"":"!",p:esc(moi?(inv?inv+" invité"+(inv>1?"s":"")+" à la maison le "+qoJM(d):"Les fêtes, du 24 au 2 janvier"):"Dis où tu seras pendant les fêtes")}; });
+AUJ_PLUS.push(t=>{ if(t<QO_DEB||t>QO_FIN) return ""; const g=qoParLieu(t), inv=(g.luc||[]).filter(p=>HOME_OF[p.k]!=="luc"), j=qoJour(t);
+  if(!inv.length&&!(j&&j.note)) return "";
+  return `<a class="w-ev" href="#qui-dort-ou" style="--c:#7a4bd1"><i></i><div><b>🛏️ ${inv.length?"Ce soir à la maison : "+inv.map(p=>M[p.k].n+(p.dort?" ("+p.dort.toLowerCase()+")":"")).map(esc).join(", "):"Les fêtes"}</b>${j&&j.note?`<span>🚗 ${esc(j.note)}</span>`:""}</div></a>`; });
+
+/* ---------- Les bonnes résolutions 2027 (préfixe rs) ---------- */ /* Collection resolutions :
+   {qui, texte, annee:2027, points:{"2027-01":"oui"|"bof"|"non"}, by, at}
+   Une à trois par personne. Le 1er du mois (et les jours qui suivent), chacun fait son petit point ; en décembre, on voit qui a tenu. */
+plusColl("resolutions",(a,b)=>(+a.at||0)-(+b.at||0));
+const RS_AN=2027, RS_MAX=3;
+const RS_IDEES=["🚶 Marcher 30 minutes par jour","📚 Lire un livre par mois","📞 Appeler les petites chaque semaine","♻️ Moins de gaspillage","💤 Me coucher avant 23 h","🥗 Cuisiner plus souvent","📵 Moins d'écrans le soir","💶 Mettre de côté chaque mois"];
+const RS_PT=[["oui","💪","Tenu"],["bof","🙂","À moitié"],["non","😅","Pas ce mois-ci"]];
+const RS_MOIS=Array.from({length:12},(_,i)=>`${RS_AN}-${String(i+1).padStart(2,"0")}`);
+const rsDe=k=>(S.resolutions||[]).filter(x=>x.qui===k&&+x.annee===RS_AN);
+const rsMoisCourant=()=>{ const t=todayIso(); return t.slice(0,4)===String(RS_AN)?t.slice(0,7):""; };
+const rsScore=x=>{ const p=Object.values(x.points||{}); return p.length?Math.round(100*p.reduce((s,v)=>s+(v==="oui"?1:v==="bof"?.5:0),0)/p.length):null; };
+function rsForm(id){ const x=id?(S.resolutions||[]).find(r=>r.id===id):null;
+  const bg=sheet(`<h2>🌟 ${x?"Ma résolution":"Une résolution pour "+RS_AN}</h2>
+    <input id="rs-t" maxlength="80" placeholder="ex. Marcher 30 minutes par jour" value="${esc((x&&x.texte)||"")}">
+    ${x?"":`<div class="qo-choix">${RS_IDEES.map(i=>`<button type="button" class="qo-c" data-rsidee="${esc(i)}">${esc(i)}</button>`).join("")}</div>`}
+    <div class="row">${x?`<button class="btn ghost" id="rs-sup" style="color:#c62828">Retirer</button>`:`<button class="btn ghost" data-close>Annuler</button>`}<button class="btn accent" id="rs-ok">Enregistrer</button></div>`);
+  const q=s=>bg.querySelector(s);
+  bg.querySelectorAll("[data-rsidee]").forEach(b=>b.onclick=()=>{ q("#rs-t").value=b.dataset.rsidee; });
+  if(x) q("#rs-sup").onclick=async()=>{ if(!confirm("Retirer cette résolution ?")) return; await remove("resolutions",x.id); closeSheet(); };
+  q("#rs-ok").onclick=async()=>{ const texte=q("#rs-t").value.trim(); if(!texte){ toast("Écris ta résolution."); return; }
+    if(x){ if(await save("resolutions",{...x,texte,at:x.at||Date.now()},x.id)){ closeSheet(); toast("Modifié"); } return; }
+    if(rsDe(S.me).length>=RS_MAX){ toast("Trois, c'est déjà beaucoup !"); return; }
+    if(await save("resolutions",{qui:S.me,texte,annee:RS_AN,points:{},by:S.me,at:Date.now()})){ closeSheet(); toast("Belle résolution 🌟"); } }; }
+async function rsPoint(id,v){ const x=(S.resolutions||[]).find(r=>r.id===id), m=rsMoisCourant(); if(!x||!m) return;
+  const points={...(x.points||{})}; if(points[m]===v) delete points[m]; else points[m]=v;
+  if(await save("resolutions",{...x,points},x.id)) toast(v==="oui"&&points[m]?"Bravo 💪":"Noté"); }
+function rsCarte(m){ const L=rsDe(m.k), moi=m.k===S.me, mc=rsMoisCourant();
+  if(!L.length&&!moi) return "";
+  return `<div class="rs-c"><div class="rs-h">${mag(m.k,"sm")}<b>${esc(m.n)}</b></div>
+    ${L.length?L.map(x=>{ const sc=rsScore(x);
+      return `<div class="rs-r"><div class="rs-t"${moi?` data-rsedit="${esc(x.id)}"`:""}>${esc(x.texte)}${sc!=null?` <span class="rs-sc">${sc} %</span>`:""}</div>
+        <div class="rs-mois">${RS_MOIS.map(k=>{ const v=(x.points||{})[k], p=RS_PT.find(z=>z[0]===v); return `<i class="${v?"rs-"+v:""}${k===mc?" rs-cur":""}" title="${esc(fmtD(k+"-01",{month:"long"}))}">${p?p[1]:""}</i>`; }).join("")}</div>
+        ${moi&&mc?`<div class="w-acts rs-pt">${RS_PT.map(p=>`<button type="button" class="w-bt${(x.points||{})[mc]===p[0]?" w-prim":""}" data-rspt="${esc(x.id)}|${p[0]}">${p[1]} ${p[2]}</button>`).join("")}</div>`:""}</div>`; }).join("")
+      :`<p class="muted" style="margin:4px 0">Pas encore de résolution.</p>`}
+    ${moi&&L.length<RS_MAX?`<button type="button" class="wk-plus" data-rsnew="1">+ Une résolution</button>`:""}</div>`; }
+function renderResolutions(){ const mc=rsMoisCourant(), L=MEMBERS.map(rsCarte).filter(Boolean);
+  return `${pageTete("Pour "+RS_AN,"Nos bonnes résolutions","")}
+  <div class="door" data-rp="fixe" style="margin-top:12px"><p class="muted" style="margin:0">Une à trois chacun. ${mc?`C'est le point de <b>${esc(fmtD(mc+"-01",{month:"long"}))}</b> : as-tu tenu ?`:`Le premier point se fera le 1er janvier, puis chaque début de mois.`} En décembre ${RS_AN}, on verra qui a tenu.</p></div>
+  <div class="rs-g">${L.join("")}</div>`; }
+plusRoute("resolutions",renderResolutions,"Les résolutions","regarde les résolutions de la famille");
+TUILES_PLUS.push(()=>{ const t=todayIso(); if(t<"2026-12-15"||t>RS_AN+"-12-31") return null; const L=rsDe(S.me), mc=rsMoisCourant(), aFaire=mc&&L.some(x=>!(x.points||{})[mc]);
+  return {r:"resolutions",t:"Résolutions "+RS_AN,c:"#e0a100",ico:"🌟",b:!L.length&&t<RS_AN+"-02-01"||aFaire?"!":"",p:esc(!L.length?"Choisis tes résolutions":aFaire?"Le point du mois":L.length+" résolution"+(L.length>1?"s":""))}; });
+AUJ_PLUS.push(t=>{ const L=rsDe(S.me), mc=rsMoisCourant();
+  if(!L.length&&t>="2026-12-26"&&t<=RS_AN+"-01-07") return `<a class="w-ev" href="#resolutions" style="--c:#e0a100"><i></i><div><b>🌟 Tes résolutions ${RS_AN}</b><span>Une à trois, à choisir avant le 1er janvier</span></div></a>`;
+  if(mc&&+t.slice(8)<=5&&L.some(x=>!(x.points||{})[mc])) return `<a class="w-ev" href="#resolutions" style="--c:#e0a100"><i></i><div><b>🌟 Le point du mois sur tes résolutions</b><span>${L.map(x=>x.texte).map(esc).join(" · ")}</span></div></a>`;
+  return ""; });
+
+(()=>{ const st=document.createElement("style"); st.textContent=`
+.qo-qui{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:10px 0 8px;padding-bottom:2px}
+.qo-q{flex:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-weight:700;font-size:14px;border:1px solid var(--line);background:var(--door);color:var(--ink);border-radius:999px;padding:5px 12px 5px 5px;cursor:pointer}
+.qo-q.on{background:var(--ink);color:var(--door);border-color:var(--ink)}
+.qo-cal{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:6px}
+.qo-d{display:grid;justify-items:center;gap:1px;font:inherit;color:var(--ink);background:color-mix(in srgb,#7a4bd1 9%,var(--door));border:1.5px solid color-mix(in srgb,#7a4bd1 45%,var(--line));border-radius:14px;padding:8px 4px;cursor:pointer;text-align:center}
+.qo-d small{font-size:11.5px;color:var(--muted);font-weight:700;text-transform:capitalize}.qo-d span{font-size:22px;line-height:1.1}.qo-d b{font-size:12.5px;line-height:1.2}.qo-d em{font-style:normal;font-size:11px;color:#7a4bd1;font-weight:700}
+.qo-d.qo-def{background:var(--door);border-style:dashed;border-color:var(--line);opacity:.7}
+.qo-auj{outline:2.5px solid #7a4bd1;outline-offset:1px}
+.qo-js{display:grid;gap:10px;margin-top:8px}
+.qo-j{border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:var(--door);display:grid;gap:6px}
+.qo-jt{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}.qo-jt b{font-size:16px;text-transform:capitalize}.qo-n{margin-left:auto;font-size:12.5px;font-weight:700;color:#7a4bd1}
+.qo-l{display:grid;grid-template-columns:26px 1fr;gap:8px;align-items:start}.qo-li{font-size:20px;line-height:1.3}.qo-l b{font-size:13px;color:var(--muted)}
+.qo-p{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:2px}.qo-pp{display:inline-flex;align-items:center;gap:4px;font-size:14px;font-weight:600}.qo-pp em{font-style:normal;font-weight:500;color:#7a4bd1;font-size:12.5px}
+.qo-pp.qo-def{opacity:.5;font-weight:500}
+.qo-note{font-size:13.5px;border-top:1px dashed var(--line);padding-top:6px;cursor:pointer}
+.qo-choix{display:flex;flex-wrap:wrap;gap:6px}
+.qo-c{display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:14px;font-weight:600;border:1.5px solid var(--line);background:var(--door);color:var(--ink);border-radius:12px;padding:8px 12px;cursor:pointer}
+.qo-c span{font-size:18px}.qo-c.on{border-color:#7a4bd1;background:color-mix(in srgb,#7a4bd1 14%,var(--door))}
+.rs-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-top:12px}
+.rs-c{background:var(--door);border:1px solid var(--line);border-top:5px solid #e0a100;border-radius:18px;padding:12px 14px;display:grid;gap:10px;align-content:start}
+.rs-h{display:flex;align-items:center;gap:8px}.rs-h b{font-size:17px}
+.rs-r{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:8px}
+.rs-t{font-weight:700;font-size:15.5px}.rs-t[data-rsedit]{cursor:pointer}
+.rs-sc{font-size:12px;font-weight:800;color:#b07d00;background:color-mix(in srgb,#e0a100 16%,var(--door));border-radius:999px;padding:1px 8px}
+.rs-mois{display:grid;grid-template-columns:repeat(12,1fr);gap:3px}
+.rs-mois i{height:22px;border-radius:6px;background:var(--soft);font-style:normal;font-size:12px;display:grid;place-items:center}
+.rs-mois i.rs-oui{background:color-mix(in srgb,#2e7d32 22%,var(--door))}.rs-mois i.rs-bof{background:color-mix(in srgb,#e0a100 24%,var(--door))}.rs-mois i.rs-non{background:color-mix(in srgb,#c62828 14%,var(--door))}
+.rs-mois i.rs-cur{outline:2px solid #e0a100}
+.rs-pt .w-bt{color:var(--ink);background:var(--soft);border:1px solid var(--line)}.rs-pt .w-bt.w-prim{background:#e0a100;color:#1f1400;border-color:#e0a100}`; document.head.appendChild(st); })();
+BIND_PLUS.push(root=>{
+  root.querySelectorAll("[data-qok]").forEach(b=>b.onclick=()=>{ S.qoK=b.dataset.qok; render(); });
+  root.querySelectorAll("[data-qoset]").forEach(b=>b.onclick=()=>{ const [k,d]=b.dataset.qoset.split("|"); qoForm(k,d); });
+  root.querySelectorAll(".qo-note").forEach(b=>b.onclick=()=>qoNoteForm(b.closest("[data-qojour]").dataset.qojour));
+  root.querySelectorAll("[data-rsnew]").forEach(b=>b.onclick=()=>rsForm());
+  root.querySelectorAll("[data-rsedit]").forEach(b=>b.onclick=()=>rsForm(b.dataset.rsedit));
+  root.querySelectorAll("[data-rspt]").forEach(b=>b.onclick=()=>{ const [id,v]=b.dataset.rspt.split("|"); rsPoint(id,v); });
+});
 /* ---------- Rendu ---------- */
 
 /* ---------- La consommation du jour dans l'agenda (préfixe jc-) ----------
@@ -18796,7 +18947,7 @@ const LV_MOTS={
   cadre:"écran ecran tablette",
   bons:"bon cadeau bons cadeaux",
   "zero-gaspi":"gaspi gaspillage frigo",
-  "qui-doit-quoi":"doit dois rembourser remboursement partage partager dépenses partagées cagnotte virement",
+  "qui-dort-ou":"dort dormir lit lits chambre amis fêtes noël réveillon vacances où invités trajets","resolutions":"résolution résolutions bonnes 2027 nouvel an objectifs","qui-doit-quoi":"doit dois rembourser remboursement partage partager dépenses partagées cagnotte virement",
   "chez-nous":"frigo stock courses congélateur surgélateur armoire"
 };
 const lvPages=()=>ROUTES.filter(k=>k!=="accueil"&&NOM_ONGLET[k]&&!["mise-en-prod","ma-pension","barometre","evolutions"].includes(k));
@@ -19139,6 +19290,8 @@ const UNIVERS=[
    ["frais-sante","💊","Les frais médicaux","Ce qui est remboursé, ce qui reste",{si:"tuile"}],
    ["budget-mois","💶","Le budget du mois","Ce qui entre, ce qui sort",{si:"tuile"}],
    ["qui-doit-quoi","🤝","Qui doit quoi","Les dépenses partagées entre foyers"],
+   ["qui-dort-ou","🛏️","Qui dort où","Les fêtes, du 24 décembre au 2 janvier"],
+   ["resolutions","🌟","Les résolutions 2027","Une à trois chacun, le point du mois"],
    ["chez-nous","🏅","La prime","Les petites récompenses",{sub:"prime"}],
    ["projet5","🎯","Notre projet à 5 ans","Où on veut aller ensemble",{si:"tuile"}],
    ["ma-pension","🏖️","Ma pension","Les démarches et les dates",{si:"tuile"}],
