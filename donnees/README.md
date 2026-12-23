@@ -1,12 +1,16 @@
-# Données publiques de l'agenda du coin
+# Données publiques
 
-`agenda.json` est lu par l'app iPhone (Près de chez nous). Il contient seulement des informations publiques
-(activités, marchés, bons plans, pharmacies de garde) recopiées de la collection « agenda » de l'app web
-par la recherche automatique : jamais de données de la famille (ni « ça me tente », ni calendrier).
+**Règle : que du public.** Jamais de champ `by`, `at`, ni rien de la famille (« ça me tente », calendrier…).
 
-## voyages.json
+| Fichier | Lu par | Contenu | Alimenté par |
+|---|---|---|---|
+| `agenda.json` | app iPhone (Près de chez nous) | activités, marchés, bons plans, pharmacies de garde | recopie de la collection « agenda » de l'app web, par la recherche automatique |
+| `voyages.json` | app iPhone | bonnes affaires voyage | recopie de « Veille voyages », chaque jour, par une tâche planifiée |
 
-Les bonnes affaires voyage (copiées de « Veille voyages » chaque jour par une tâche planifiée) :
-`{"maj", "offres": [{id, type ("releve"|"pepite"|"neige"), titre, detail, format, depart, retour, prix, personnes, prixPers,
-baisse, depuisDebut, plusBas, etoiles, note, temp, pluie, lien, photo, depuis, pourquoi, releve, score}]}`.
-Que des offres publiques : jamais de champ by, at ni rien de la famille.
+## Format de `voyages.json`
+`{"maj", "offres": [ … ]}`, une offre contenant :
+- identité : `id`, `type` (`releve` | `pepite` | `neige`), `titre`, `detail`, `format`
+- dates et lieu : `depart`, `retour`, `personnes`
+- prix : `prix`, `prixPers`, `baisse`, `depuisDebut`, `plusBas`
+- qualité et météo : `etoiles`, `note`, `temp`, `pluie`
+- suivi : `lien`, `photo`, `depuis`, `pourquoi`, `releve`, `score`
