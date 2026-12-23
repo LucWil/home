@@ -4,7 +4,7 @@ import SwiftData
 import UIKit
 
 /// La maison commune : une zone iCloud « Willys » qui appartient à Chouchou et qu'il partage
-/// avec les sept autres membres (partage CloudKit de toute la zone).
+/// avec les six autres membres (partage CloudKit de toute la zone).
 ///
 /// - Sur les appareils de Chouchou, la zone est dans sa base iCloud *privée*.
 /// - Pour les autres, elle apparaît dans leur base *partagée* dès qu'ils ont accepté l'invitation

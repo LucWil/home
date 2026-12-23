@@ -30,7 +30,7 @@ enum Famille {
     static func membre(_ id: String?) -> Membre? { (membres + anciens).first { $0.id == id } }
     static func estActif(_ id: String?) -> Bool { membres.contains { $0.id == id } }
 
-    /// Les quatre foyers ; chaque foyer a son stock, ses tickets et son boni.
+    /// Les trois foyers ; chaque foyer a son stock, ses tickets et son boni.
     static let foyers: [(id: String, nom: String, membres: [String])] = [
         ("luc",   "Luc et Loulou",       ["chouchou", "loulou"]),
         ("mj",    "Manhattan et Julien", ["manhattan", "julien"]),

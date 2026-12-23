@@ -85,11 +85,11 @@ Code : `Shared/Activite.swift` (fil et présence), `App/Synchro/Alertes.swift` (
 - Écrans vides au format Apple (`ContentUnavailableView`), confirmation avant les actions
   importantes, actions de partage dans les menus.
 
-## Le partage entre les huit membres (iCloud, sans service tiers)
+## Le partage entre les sept membres (iCloud, sans service tiers)
 
 Toute la famille a un iPhone : les données sont partagées par **iCloud**, gratuitement, sans
 serveur ni abonnement. Elles vivent dans une « maison commune » (une zone iCloud nommée *Willys*)
-qui appartient à Chouchou et qu'il partage avec les sept autres.
+qui appartient à Chouchou et qu'il partage avec les six autres.
 
 1. **Chouchou** ouvre l'app, choisit son aimant, importe la sauvegarde de l'app web
    (*Chez nous › Reprendre une sauvegarde*), puis touche **Chez nous › Inviter la famille**.
@@ -133,7 +133,7 @@ Puis dans Xcode :
 ```
 project.yml              projet XcodeGen (app + extension widgets)
 Shared/                  partagé entre l'app et les widgets
-  Family.swift           les 8 membres, les 4 foyers, types, saisons, vacances scolaires
+  Family.swift           les 7 membres, les 3 foyers, types, saisons, vacances scolaires
   Models.swift           modèles SwiftData (compatibles iCloud) + outils de dates
   Store.swift            base locale (App Group), règle du boni, bouton « Mangé » (AppIntent)
   Enregistrements.swift  correspondance objets ↔ enregistrements iCloud, file d'envoi
