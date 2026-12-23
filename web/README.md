@@ -12,4 +12,4 @@ utilise : https://claude.ai/artifact/F9oX5r1Bahywdn7R5bx8jw
   fichier : elles vivent dans la base de l'artifact. Les sauvegardes « Données » du Coffre des Willys
   les contiennent ; ne les ajoute jamais au dépôt.
 
-Copie du 4 novembre 2026 (version en ligne 1793818319-de6d).
+La copie est mise à jour après chaque changement de l'app web : l'historique Git donne la date de chaque version.
