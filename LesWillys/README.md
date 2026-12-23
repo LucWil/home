@@ -1,45 +1,33 @@
-# Les Willys — l'app iPhone & iPad
+# Les Willys : l'app iPhone & iPad
 
-La version native (Swift / SwiftUI) de l'artifact **Les Willys**, écrite d'après le
-« dossier de portage iPhone & iPad ». Même esprit « porte du frigo » : fond émaillé,
-un aimant de couleur par personne, petits mots manuscrits.
+Version native (Swift / SwiftUI) de l'artifact **Les Willys**. Même esprit « porte du frigo » :
+fond émaillé, un aimant de couleur par personne, petits mots manuscrits.
 
-## Ce qui est déjà là
+## À retenir
+- **iOS 17 minimum** (SwiftData, widgets interactifs).
+- **La CI compile l'app à chaque envoi** (`.github/workflows/ios.yml`, simulateur + captures d'écran).
+- **Aucune donnée de la famille dans le dépôt** : ni sauvegardes (exclues par `.gitignore`), ni IBAN.
+  Les IBAN ne quittent jamais l'appareil de celui qui les a importés.
+- **Partage par iCloud** (CloudKit), sans serveur ni abonnement ; en cas de conflit, la dernière modification gagne.
+- L'app web (`../web`) reste la version de référence pour la famille.
+
+## Fonctions
 
 | Onglet | Contenu |
 |---|---|
-| **La famille** | Bannière avec la photo du jour, « Cette semaine », ce qui est nouveau depuis ta dernière visite, qui est passé, les petits mots (post-it), le mur des petites (photos + ❤️ 😄 🤩) |
-| **Calendrier** | Mois du lundi au dimanche, bandes de vacances scolaires Belgique / Luxembourg et Fréjus, détail du jour, gardes, partage |
-| **Voyages / Week-ends** | Idées proposées, réactions J'adore / J'en suis / Bof, triées par enthousiasme |
-| **Cuisine** | « À manger cette semaine », le frais, le surgélateur tiroir par tiroir, les armoires, bouton **Mangé** (règle du boni) et **Jeté**, carnet de recettes, **mode Thermomix** plein écran, produits de saison |
-| **Chez nous** | Récoltes pesées, heures au jardin, import de la sauvegarde de l'app web, changer d'aimant |
-| **Budget & boni** | Boni du foyer, boni du trimestre, objectif de l'année avec barre de progression |
+| **La famille** | Bannière photo du jour, « Cette semaine », nouveautés, qui est passé, petits mots (post-it), mur des petites (photos + ❤️ 😄 🤩), fil « Ça bouge à la maison » |
+| **Calendrier** | Mois lundi→dimanche, vacances scolaires Belgique / Luxembourg et Fréjus, détail du jour, gardes, partage. Sur iPhone : pastilles de couleur, glissement pour changer de mois |
+| **Cuisine** | « À manger cette semaine », frais, surgélateur tiroir par tiroir, **armoires rangées par catégorie** (ce qu'on a, ce qui manque, « À reclasser » assisté), boutons **Mangé** (règle du boni) et **Jeté**, recettes, **mode Thermomix**, produits de saison, boni |
+| **Loisirs** | Voyages et week-ends (idées, réactions J'adore / J'en suis / Bof), restaurants, hôtels, budget des sorties, **programme de voyage sur carte** |
+| **Chez nous** | Partage familial, **week-end à la maison**, jardin (récoltes, heures), reprise de la sauvegarde web, changer d'aimant |
 
-**Les cinq widgets** du dossier :
+**Widgets** (toucher un widget ouvre le bon onglet : `willys://cuisine`, `willys://calendrier`, `willys://boni`…) :
+*À manger cette semaine* (avec bouton **Mangé**), *Les petits mots*, *Qui est où ce week-end*,
+*Cette semaine*, *Le boni du foyer* (écran verrouillé), *Aujourd'hui* (date, agenda, météo, marché).
 
-1. *À manger cette semaine* (moyen/grand) — avec un bouton **Mangé** directement dans le widget.
-2. *Les petits mots* (petit) — le dernier mot, sur un post-it.
-3. *Qui est où ce week-end* (moyen) — pastille Belgique / Luxembourg / Fréjus par foyer.
-4. *Cette semaine* (grand) — les 7 prochains jours, le prochain voyage, le dernier mot.
-5. *Le boni du foyer* (écran verrouillé) — jauge vers l'objectif.
+### Loisirs : restaurants, hôtels et budget
 
-Toucher un widget ouvre l'app sur le bon onglet (`willys://cuisine`, `willys://calendrier`, `willys://boni`…).
-
-## Reprendre les données de l'app web
-
-1. Dans Les Willys (web) : *Calendrier › La maison › Sauvegarde › Télécharger*, ou le bouton
-   **Données** dans *Le coffre des Willys*. On obtient `les-willys-sauvegarde-aaaa-mm-jj.json`.
-2. Dans l'app : *Chez nous › Reprendre une sauvegarde de l'app web*, et choisir le fichier.
-3. L'app affiche le nombre d'éléments repris par collection et le boni par foyer, pour vérifier les totaux.
-
-Calendrier, idées, mots, réactions, stock, boni, foyers, recettes et photos deviennent des données
-natives. Tout le reste (jardin, récoltes, restos, entretien, papiers, IBAN…) est gardé intact
-et pourra recevoir son écran plus tard. Reprendre deux fois le même fichier ne crée pas de doublons.
-Les sauvegardes ne doivent jamais être ajoutées à ce dépôt (le `.gitignore` les exclut).
-
-## Loisirs : restaurants, hôtels et budget des sorties
-
-Le cinquième onglet (les week-ends ont rejoint Voyages, avec un choix en haut) :
+Dans l'onglet Loisirs (voyages et week-ends en haut, au choix) :
 
 - **Restaurants** : fiche (adresse, carte Plans, téléphone, site ou réservation, menu avec les prix,
   avis clients), complétée chaque soir par Claude dans l'app web, ou à la main. **« On y est allés »** :
@@ -55,7 +43,18 @@ Le cinquième onglet (les week-ends ont rejoint Voyages, avec un choix en haut) 
 Code : `Shared/Loisirs.swift` (modèles et synchronisation iCloud) et `App/Views/LoisirsView.swift`.
 L'import d'une sauvegarde de l'app web reprend aussi les restaurants, les sorties, les hôtels et leurs photos.
 
-## La vie de la maison : qui fait quoi, qui est là
+### Le week-end à la maison
+Samedi 8 h, dimanche 4 h : les tâches se rangent dans l'ordre, se répartissent sur les créneaux et
+chacune affiche sa date de fin. Pour une **peinture**, la durée est estimée d'après la surface (murs,
+plafond), le nombre de couches, la sous-couche, la préparation, le nettoyage et le séchage entre couches.
+Code : `Shared/TravauxWeekend.swift`, `App/Views/WeekendMaisonView.swift`.
+
+### Programme de voyage sur carte
+Chaque idée de voyage a un programme : étapes (visite, nature, repas, hébergement, transport, activité)
+placées sur la carte, colorées par jour, avec distance à vol d'oiseau entre étapes et réactions ❤️.
+Code : `Shared/Etapes.swift`, `App/Views/ProgrammeVoyageView.swift`.
+
+### La vie de la maison : qui fait quoi, qui est là
 
 - **« Ça bouge à la maison »** (accueil) : le fil de ce que fait chacun — « Loulou a rangé
   3 articles dans les armoires », « Julien propose un week-end : Ardennes ». Les gestes répétés
@@ -68,7 +67,7 @@ L'import d'une sauvegarde de l'app web reprend aussi les restaurants, les sortie
 
 Code : `Shared/Activite.swift` (fil et présence), `App/Synchro/Alertes.swift` (bannière et notifications).
 
-## Le look et les règles de design d'Apple
+### Le look et les règles de design d'Apple
 
 - **Polices de l'app web** : Bricolage Grotesque (titres), Figtree (texte) et Gochi Hand
   (écriture à la main), embarquées dans `Shared/Fonts` (licence libre OFL, texte joint).
@@ -84,6 +83,18 @@ Code : `Shared/Activite.swift` (fil et présence), `App/Synchro/Alertes.swift` (
   les jours du calendrier et les réactions ; zones à toucher d'au moins 44 points.
 - Écrans vides au format Apple (`ContentUnavailableView`), confirmation avant les actions
   importantes, actions de partage dans les menus.
+
+## Reprendre les données de l'app web
+
+1. Dans Les Willys (web) : *Calendrier › La maison › Sauvegarde › Télécharger*, ou le bouton
+   **Données** dans *Le coffre des Willys*. On obtient `les-willys-sauvegarde-aaaa-mm-jj.json`.
+2. Dans l'app : *Chez nous › Reprendre une sauvegarde de l'app web*, et choisir le fichier.
+3. L'app affiche le nombre d'éléments repris par collection et le boni par foyer, pour vérifier les totaux.
+
+Calendrier, idées, mots, réactions, stock, boni, foyers, recettes et photos deviennent des données
+natives. Tout le reste (jardin, récoltes, restos, entretien, papiers, IBAN…) est gardé intact
+et pourra recevoir son écran plus tard. Reprendre deux fois le même fichier ne crée pas de doublons.
+Les sauvegardes ne doivent jamais être ajoutées à ce dépôt (le `.gitignore` les exclut).
 
 ## Le partage entre les sept membres (iCloud, sans service tiers)
 
@@ -104,55 +115,35 @@ En coulisses : chaque appareil garde une copie locale (SwiftData) lue par l'app 
 changent la même chose au même moment, la dernière modification gagne. Les IBAN ne quittent jamais
 l'appareil de celui qui les a importés.
 
-## Compiler sur le Mac
+## Compiler
 
+**Sans Mac** : la CI GitHub compile et publie les captures d'écran (branche `captures-ios`).
+
+**Sur le Mac** :
 ```sh
 brew install xcodegen
 cd LesWillys
 xcodegen            # crée LesWillys.xcodeproj à partir de project.yml
 open LesWillys.xcodeproj
 ```
-
-Puis dans Xcode :
-
-1. *Signing & Capabilities* : choisir ton équipe Apple Developer pour les deux cibles
-   (`LesWillys` et `WillysWidgets`), ou remplir `DEVELOPMENT_TEAM` dans `project.yml`.
-2. Dans le *CloudKit Console*, rien à créer à la main : les types d'enregistrements se créent au
-   premier envoi en développement. Avant de distribuer l'app à la famille, cliquer sur
-   **Deploy Schema Changes** pour passer le schéma en production.
-3. Vérifier que l'App Group `group.be.willys.app` et le conteneur iCloud `iCloud.be.willys.app`
-   sont cochés (Xcode les crée sur le compte développeur au premier lancement).
-4. Lancer sur ton iPhone. iOS 17 minimum (SwiftData et widgets interactifs).
-
-> Ce code a été écrit sans Mac à portée de main : il n'a pas encore été compilé.
-> Le premier `⌘B` fera probablement remonter quelques petites erreurs : demande à
-> Claude Code sur le Mac de les corriger, il a tout le contexte dans ce dossier.
+Dans Xcode :
+1. *Signing & Capabilities* : choisir l'équipe Apple Developer pour `LesWillys` et `WillysWidgets` (ou `DEVELOPMENT_TEAM` dans `project.yml`).
+2. *CloudKit Console* : rien à créer à la main ; avant de distribuer à la famille, **Deploy Schema Changes**.
+3. Vérifier l'App Group `group.be.willys.app` et le conteneur `iCloud.be.willys.app`.
+4. Lancer sur l'iPhone.
 
 ## Organisation du code
-
 ```
 project.yml              projet XcodeGen (app + extension widgets)
-Shared/                  partagé entre l'app et les widgets
-  Family.swift           les 7 membres, les 3 foyers, types, saisons, vacances scolaires
-  Models.swift           modèles SwiftData (compatibles iCloud) + outils de dates
-  Store.swift            base locale (App Group), règle du boni, bouton « Mangé » (AppIntent)
-  Enregistrements.swift  correspondance objets ↔ enregistrements iCloud, file d'envoi
-  Theme.swift            aimants, post-it, cartes « porte du frigo »
-App/                     l'app
-  LesWillysApp.swift     onglets et liens profonds
-  Import/                reprise de la sauvegarde JSON de l'app web
-  Synchro/               la maison commune iCloud (CKSyncEngine, invitation, acceptation)
-  Views/                 un fichier par onglet + formulaires
-Widgets/                 les cinq widgets
+Shared/                  partagé entre l'app et les widgets (modèles, thème, synchro, week-end, étapes…)
+App/                     l'app : LesWillysApp.swift (onglets, liens), Import/, Synchro/, Views/ (un fichier par écran)
+Widgets/                 les widgets
 ```
 
-## Ce qui reste à faire (suite du plan)
-
-- **Lecture des tickets** par l'appareil photo (Vision, sur l'appareil).
-- **Notifications** (« les yaourts sont à manger aujourd'hui », nouveau petit mot).
-- **Menu « avec ce qu'on a »** via l'API de Claude, si on veut garder cette fonction.
-- Écrans natifs pour l'entretien, les pièces, le matériel, les papiers, les restos et les IBAN
-  (données déjà importées, pas encore affichées).
-- **L'icône de l'app** : le dossier `App/Assets.xcassets/AppIcon.appiconset` attend une image
-  1024 × 1024, idéalement préparée dans *Icon Composer* (Apple, gratuit).
-- Réglage du lieu habituel de chaque foyer pour le widget « Qui est où » (Belgique par défaut).
+## À faire
+- Lecture des tickets par l'appareil photo (Vision, sur l'appareil).
+- Menu « avec ce qu'on a » via l'API de Claude, si on garde cette fonction.
+- Écrans natifs pour l'entretien, les pièces, le matériel, les papiers et les IBAN (données déjà importées, pas encore affichées).
+- Icône de l'app : image 1024 × 1024 dans `App/Assets.xcassets/AppIcon.appiconset`.
+- Lieu habituel de chaque foyer pour le widget « Qui est où » (Belgique par défaut).
+- Programme de voyage : trajets par la route (aujourd'hui à vol d'oiseau) et présence dans l'app web.
